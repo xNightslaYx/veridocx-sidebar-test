@@ -60,14 +60,29 @@
     document.getElementById('ok').classList.add('show');
     document.getElementById('done').textContent = 'Done ✓';
   });
+  let autoOpen = 'not set yet';
+  function keepAutoOpen() {
+    // Word drops the document's auto-open flag when it saves, unless the add-in itself sets it.
+    try {
+      const s = Office.context.document.settings;
+      s.set('Office.AutoShowTaskpaneWithDocument', true);
+      s.saveAsync((r) => {
+        autoOpen = r.status === Office.AsyncResultStatus.Succeeded ? 'saved in document' : 'save failed: ' + (r.error && r.error.message);
+        const el = document.getElementById('diag');
+        try { const j = JSON.parse(el.textContent); j.autoOpen = autoOpen; el.textContent = JSON.stringify(j, null, 2); } catch (e) {}
+      });
+    } catch (e) { autoOpen = 'error: ' + e.message; }
+  }
   Office.onReady((info) => {
+    keepAutoOpen();
     const d = Office.context.document;
     let name = 'This document';
     try { const u = decodeURIComponent(d && d.url || ''); const m = u.match(/([^\/\\?#]+\.docx)/i); if (m) name = m[1]; } catch (e) {}
     document.getElementById('doc').textContent = name;
     const req = (s, v) => { try { return Office.context.requirements.isSetSupported(s, v); } catch (e) { return 'n/a'; } };
     const diag = {
-      test: 'veridocx-sidebar-test v1',
+      test: 'veridocx-sidebar-test v2',
+      autoOpen,
       loadedAt,
       host: info.host,
       platform: info.platform,
