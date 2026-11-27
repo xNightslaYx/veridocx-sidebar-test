@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veridocx</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+  :root{--ink:#07140E;--green:#0A7A47;--ink50:#F4F9F6;--ink100:#E1EBE6;--muted:#5B6B63}
+  *{box-sizing:border-box}
+  html{-webkit-font-smoothing:antialiased}
+  body{margin:0;font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:#fff}
+  header{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--ink);color:#fff}
+  header b{font-size:17px;letter-spacing:-.01em}
+  header small{margin-left:auto;font-size:11px;opacity:.7}
+  main{padding:16px;display:grid;gap:14px}
+  .card{border:1px solid var(--ink100);border-radius:16px;padding:14px;background:var(--ink50)}
+  .label{font-size:12px;color:var(--muted)}
+  .doc{font-weight:600;word-break:break-word;margin-top:2px}
+  .turn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-weight:600;color:var(--green)}
+  .turn i{width:8px;height:8px;border-radius:50%;background:var(--green)}
+  button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:12px 18px;font-weight:600;transition:transform 140ms cubic-bezier(.23,1,.32,1)}
+  button:active{transform:scale(.97)}
+  .primary{width:100%;color:var(--ink);background:linear-gradient(135deg,#12B76A,#8CCB4A 55%,#F5C542)}
+  .ghost{background:none;color:var(--green);padding:6px 0}
+  .ok{display:none;border-radius:16px;padding:14px;background:#E7F4EC;color:var(--green);font-weight:600}
+  .ok.show{display:block}
+  details{font-size:12px;color:var(--muted)}
+  details pre{white-space:pre-wrap;word-break:break-word;background:var(--ink50);border-radius:12px;padding:10px;margin:8px 0 0}
+  .note{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12B76A"/><stop offset=".55" stop-color="#8CCB4A"/><stop offset="1" stop-color="#F5C542"/></linearGradient></defs>
+    <path d="M11 2h22l13 13v22a9 9 0 0 1-9 9H11a9 9 0 0 1-9-9V11a9 9 0 0 1 9-9z" fill="url(#g)"/>
+    <path d="M33 2l13 13h-8a5 5 0 0 1-5-5z" fill="#5C9A36" fill-opacity=".85"/>
+    <path d="M14 17.5L24 32.5l10-15" fill="none" stroke="#07140E" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <b>Veridocx</b><small>Test sidebar</small>
+</header>
+<main>
+  <div class="card">
+    <div class="label">Document</div>
+    <div class="doc" id="doc">Loading…</div>
+    <div class="turn"><i></i>It's your turn</div>
+  </div>
+  <button class="primary" id="done">I'm done</button>
+  <div class="ok" id="ok">Done pressed. In the real product this would pass the document to the next person. This test sends nothing.</div>
+  <p class="note">This is a test of whether the Veridocx sidebar appears inside Word. If you can see this, it worked. A screenshot of this panel helps.</p>
+  <details>
+    <summary>Technical details</summary>
+    <pre id="diag">Waiting for Word…</pre>
+  </details>
+</main>
+<script>
+  const loadedAt = new Date().toISOString();
+  document.getElementById('done').addEventListener('click', () => {
+    document.getElementById('ok').classList.add('show');
+    document.getElementById('done').textContent = 'Done ✓';
+  });
+  Office.onReady((info) => {
+    const d = Office.context.document;
+    let name = 'This document';
+    try { const u = decodeURIComponent(d && d.url || ''); const m = u.match(/([^\/\\?#]+\.docx)/i); if (m) name = m[1]; } catch (e) {}
+    document.getElementById('doc').textContent = name;
+    const req = (s, v) => { try { return Office.context.requirements.isSetSupported(s, v); } catch (e) { return 'n/a'; } };
+    const diag = {
+      test: 'veridocx-sidebar-test v1',
+      loadedAt,
+      host: info.host,
+      platform: info.platform,
+      officeVersion: (Office.context.diagnostics && Office.context.diagnostics.version) || 'n/a',
+      language: Office.context.displayLanguage,
+      wordApi_1_1: req('WordApi', '1.1'),
+      addInCommands_1_1: req('AddInCommands', '1.1'),
+      documentHost: (() => { try { return new URL(d.url).host; } catch (e) { return 'n/a'; } })(),
+    };
+    document.getElementById('diag').textContent = JSON.stringify(diag, null, 2);
+  });
+</script>
+</body>
+</html>
