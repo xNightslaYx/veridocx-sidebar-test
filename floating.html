@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veridocx</title>
+<style>
+  :root{--ink:#07140E;--green:#0A7A47;--ink50:#F4F9F6;--ink100:#E1EBE6;--muted:#5B6B63;--warn:#E8590C}
+  *{box-sizing:border-box}
+  html{-webkit-font-smoothing:antialiased}
+  body{margin:0;font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:#fff;min-height:100vh;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--ink);color:#fff}
+  header b{font-size:17px;letter-spacing:-.01em}
+  header small{margin-left:auto;font-size:11px;opacity:.7}
+  main{padding:16px;display:grid;gap:14px;align-content:start;flex:1}
+  .wide main{max-width:520px;margin:40px auto 0}
+  h1{font-size:22px;line-height:1.25;margin:0;text-wrap:balance}
+  p{margin:0;text-wrap:pretty}
+  .card{border:1px solid var(--ink100);border-radius:16px;padding:14px;background:var(--ink50);display:grid;gap:4px}
+  .label{font-size:12px;color:var(--muted)}
+  .doc{font-weight:600;word-break:break-word}
+  .turn{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--green)}
+  .turn i{width:8px;height:8px;border-radius:50%;background:var(--green)}
+  .note{font-size:13px;color:var(--muted)}
+  button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:12px 18px;font-weight:600;transition:transform 140ms cubic-bezier(.23,1,.32,1)}
+  button:active{transform:scale(.97)}
+  .primary{width:100%;color:var(--ink);background:linear-gradient(135deg,#12B76A,#8CCB4A 55%,#F5C542)}
+  .secondary{width:100%;background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--ink100)}
+  .ok{border-radius:16px;padding:14px;background:#E7F4EC;color:var(--green);font-weight:600}
+  .warn{border-radius:16px;padding:12px 14px;background:#FDEEE5;color:#8A3207;font-size:13px}
+  [hidden]{display:none!important}
+  details{font-size:12px;color:var(--muted)}
+  details pre{white-space:pre-wrap;word-break:break-word;background:var(--ink50);border-radius:12px;padding:10px;margin:8px 0 0}
+  .pip{display:flex;flex-direction:column;min-height:100vh}
+  .pip header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--ink);color:#fff}
+  .pip main{padding:12px;gap:10px}
+</style>
+</head>
+<body>
+<header>
+  <svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12B76A"/><stop offset=".55" stop-color="#8CCB4A"/><stop offset="1" stop-color="#F5C542"/></linearGradient></defs>
+    <path d="M11 2h22l13 13v22a9 9 0 0 1-9 9H11a9 9 0 0 1-9-9V11a9 9 0 0 1 9-9z" fill="url(#g)"/>
+    <path d="M33 2l13 13h-8a5 5 0 0 1-5-5z" fill="#5C9A36" fill-opacity=".85"/>
+    <path d="M14 17.5L24 32.5l10-15" fill="none" stroke="#07140E" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <b>Veridocx</b><small>Companion test</small>
+</header>
+
+<main id="landing">
+  <h1>Jana Novak sent you a contract to review</h1>
+  <div class="card">
+    <div class="label">Document</div>
+    <div class="doc" data-docname></div>
+    <div class="note">Due 12 December · "Please check the liability cap in clause 7."</div>
+  </div>
+  <button class="primary" id="start">Start review</button>
+  <p class="note">A small Veridocx panel will float on top of your screen. From it, open the contract in Word. The panel stays visible while you edit.</p>
+  <p class="warn" id="unsupported" hidden>Your browser can't show the floating panel (it works in Chrome and Edge). Open the contract below, then come back to this tab and press I'm done.</p>
+  <button class="secondary" id="fallbackOpen" hidden>Open the contract in Word</button>
+  <button class="primary" id="fallbackDone" hidden>I'm done</button>
+  <div class="ok" id="fallbackOk" hidden>Done. This test sends nothing.</div>
+  <p class="note" id="tabNote" hidden>The floating Veridocx panel is open. Keep this tab open in the background: closing it closes the panel.</p>
+  <details><summary>Technical details</summary><pre id="diag"></pre></details>
+</main>
+
+<template id="panelTpl">
+<div class="pip">
+  <header><b>Veridocx</b><small>Floating panel test</small></header>
+  <main>
+    <div class="card">
+      <div class="label">Document</div>
+      <div class="doc" data-docname></div>
+      <div class="turn"><i></i>It's your turn</div>
+      <div class="note">Due 12 December</div>
+    </div>
+    <button class="primary" data-act="open">Open the contract in Word</button>
+    <button class="primary" data-act="done" hidden>I'm done</button>
+    <div class="ok" data-el="ok" hidden>Done. In the real product this hands the contract back to Jana. This test sends nothing.</div>
+    <p class="note" data-el="blocked" hidden>The browser blocked the new tab. Allow pop-ups for this site, then press the button again.</p>
+  </main>
+</div>
+</template>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  const docUrl = q.get('doc') || '';
+  const docName = q.get('name') || 'Contract';
+  document.querySelectorAll('[data-docname]').forEach(el => el.textContent = docName);
+  const supported = 'documentPictureInPicture' in window;
+  const diag = { test: 'veridocx-floating-panel v1', floatingSupported: supported, docHost: (() => { try { return new URL(docUrl).host; } catch (e) { return 'missing'; } })() };
+  const show = () => document.getElementById('diag').textContent = JSON.stringify(diag, null, 2);
+  show();
+
+  const startBtn = document.getElementById('start');
+  if (!supported) {
+    startBtn.hidden = true;
+    document.getElementById('unsupported').hidden = false;
+    document.getElementById('fallbackOpen').hidden = false;
+    document.getElementById('fallbackOpen').onclick = () => { window.open(docUrl, '_blank'); document.getElementById('fallbackDone').hidden = false; };
+    document.getElementById('fallbackDone').onclick = () => { document.getElementById('fallbackDone').hidden = true; document.getElementById('fallbackOk').hidden = false; };
+  }
+
+  startBtn.addEventListener('click', async () => {
+    try {
+      const pip = await documentPictureInPicture.requestWindow({ width: 360, height: 420 });
+      diag.panelOpened = true; show();
+      document.querySelectorAll('style').forEach(st => pip.document.head.appendChild(st.cloneNode(true)));
+      pip.document.title = 'Veridocx';
+      pip.document.body.append(document.getElementById('panelTpl').content.cloneNode(true));
+      pip.document.querySelectorAll('[data-docname]').forEach(el => el.textContent = docName);
+      const $ = sel => pip.document.querySelector(sel);
+      $('[data-act="open"]').onclick = () => {
+        let w = null;
+        try { w = pip.open(docUrl, '_blank'); } catch (e) {}
+        if (!w) { try { w = window.open(docUrl, '_blank'); } catch (e) {} }
+        diag.wordOpened = !!w; show();
+        if (!w) { $('[data-el="blocked"]').hidden = false; return; }
+        $('[data-el="blocked"]').hidden = true;
+        $('[data-act="open"]').textContent = 'Open the contract again';
+        $('[data-act="done"]').hidden = false;
+      };
+      $('[data-act="done"]').onclick = () => {
+        $('[data-act="done"]').hidden = true; $('[data-act="open"]').hidden = true;
+        $('[data-el="ok"]').hidden = false;
+        diag.donePressed = new Date().toISOString(); show();
+      };
+      pip.addEventListener('pagehide', () => { diag.panelClosed = new Date().toISOString(); show(); startBtn.hidden = false; startBtn.textContent = 'Show the floating panel again'; document.getElementById('tabNote').hidden = true; });
+      startBtn.hidden = true;
+      document.getElementById('tabNote').hidden = false;
+    } catch (e) {
+      diag.panelError = String(e); show();
+      document.getElementById('unsupported').hidden = false;
+    }
+  });
+</script>
+</body>
+</html>
