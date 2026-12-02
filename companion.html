@@ -54,6 +54,11 @@
   </div>
   <button class="primary" id="start">Start review</button>
   <p class="note">This opens a narrow Veridocx window on the right. From there you open the contract in Word, next to it.</p>
+  <div class="card" id="fallback" hidden>
+    <p><b>A Veridocx window should have opened at the right edge of your screen.</b></p>
+    <p class="note" id="fallbackInfo"></p>
+    <button class="secondary" id="here">Can't see it? Continue in this tab</button>
+  </div>
   <p class="warn" id="mobile" hidden>On a phone, Word and Veridocx open as separate tabs. Switch between them with your browser's tab button.</p>
 </main>
 
@@ -103,7 +108,12 @@
       const left = (screen.availLeft || 0) + screen.availWidth - PANEL_W;
       const top = screen.availTop || 0;
       const w = window.open(u.toString(), 'veridocx-panel', `popup=yes,left=${left},top=${top},width=${PANEL_W},height=${screen.availHeight}`);
-      if (!w) alertBlocked();
+      if (!w) { alertBlocked(); return; }
+      const fb = document.getElementById('fallback');
+      fb.hidden = false;
+      document.getElementById('fallbackInfo').textContent =
+        `Chrome was asked to open a ${PANEL_W} px window at the right edge of a ${screen.availWidth} x ${screen.availHeight} screen (left ${left}).`;
+      document.getElementById('here').onclick = () => { try { w.close(); } catch (e) {} location.href = u.toString(); };
     });
   } else {
     document.getElementById('panel').hidden = false;
