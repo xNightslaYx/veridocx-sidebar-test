@@ -81,7 +81,8 @@
     document.getElementById('doc').textContent = name;
     const req = (s, v) => { try { return Office.context.requirements.isSetSupported(s, v); } catch (e) { return 'n/a'; } };
     const diag = {
-      test: 'veridocx-sidebar-test v2',
+      test: 'veridocx-sidebar-test v3',
+      loadedFrom: new URLSearchParams(location.search).get('via') === 'catalog' ? 'SharePoint catalog' : 'admin install or self-added',
       autoOpen,
       loadedAt,
       host: info.host,
