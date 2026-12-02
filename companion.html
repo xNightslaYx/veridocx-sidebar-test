@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veridocx</title>
+<style>
+  :root{--ink:#07140E;--green:#0A7A47;--ink50:#F4F9F6;--ink100:#E1EBE6;--muted:#5B6B63;--warn:#E8590C}
+  *{box-sizing:border-box}
+  html{-webkit-font-smoothing:antialiased}
+  body{margin:0;font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:#fff;min-height:100vh;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--ink);color:#fff}
+  header b{font-size:17px;letter-spacing:-.01em}
+  header small{margin-left:auto;font-size:11px;opacity:.7}
+  main{padding:16px;display:grid;gap:14px;align-content:start;flex:1}
+  .wide main{max-width:520px;margin:40px auto 0}
+  h1{font-size:22px;line-height:1.25;margin:0;text-wrap:balance}
+  p{margin:0;text-wrap:pretty}
+  .card{border:1px solid var(--ink100);border-radius:16px;padding:14px;background:var(--ink50);display:grid;gap:4px}
+  .label{font-size:12px;color:var(--muted)}
+  .doc{font-weight:600;word-break:break-word}
+  .turn{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--green)}
+  .turn i{width:8px;height:8px;border-radius:50%;background:var(--green)}
+  .note{font-size:13px;color:var(--muted)}
+  button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:12px 18px;font-weight:600;transition:transform 140ms cubic-bezier(.23,1,.32,1)}
+  button:active{transform:scale(.97)}
+  .primary{width:100%;color:var(--ink);background:linear-gradient(135deg,#12B76A,#8CCB4A 55%,#F5C542)}
+  .secondary{width:100%;background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--ink100)}
+  .ok{border-radius:16px;padding:14px;background:#E7F4EC;color:var(--green);font-weight:600}
+  .warn{border-radius:16px;padding:12px 14px;background:#FDEEE5;color:#8A3207;font-size:13px}
+  [hidden]{display:none!important}
+  details{font-size:12px;color:var(--muted)}
+  details pre{white-space:pre-wrap;word-break:break-word;background:var(--ink50);border-radius:12px;padding:10px;margin:8px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12B76A"/><stop offset=".55" stop-color="#8CCB4A"/><stop offset="1" stop-color="#F5C542"/></linearGradient></defs>
+    <path d="M11 2h22l13 13v22a9 9 0 0 1-9 9H11a9 9 0 0 1-9-9V11a9 9 0 0 1 9-9z" fill="url(#g)"/>
+    <path d="M33 2l13 13h-8a5 5 0 0 1-5-5z" fill="#5C9A36" fill-opacity=".85"/>
+    <path d="M14 17.5L24 32.5l10-15" fill="none" stroke="#07140E" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <b>Veridocx</b><small>Companion test</small>
+</header>
+
+<!-- Landing: opened from the email link in a normal tab -->
+<main id="landing" hidden>
+  <h1>Jana Novak sent you a contract to review</h1>
+  <div class="card">
+    <div class="label">Document</div>
+    <div class="doc" data-docname></div>
+    <div class="note">Due 12 December · "Please check the liability cap in clause 7."</div>
+  </div>
+  <button class="primary" id="start">Start review</button>
+  <p class="note">This opens a narrow Veridocx window on the right. From there you open the contract in Word, next to it.</p>
+  <p class="warn" id="mobile" hidden>On a phone, Word and Veridocx open as separate tabs. Switch between them with your browser's tab button.</p>
+</main>
+
+<!-- Panel: the narrow companion window -->
+<main id="panel" hidden>
+  <div class="card">
+    <div class="label">Document</div>
+    <div class="doc" data-docname></div>
+    <div class="turn"><i></i>It's your turn</div>
+    <div class="note">Due 12 December</div>
+  </div>
+  <div class="card">
+    <div class="label">Note from Jana Novak</div>
+    <p>Please check the liability cap in clause 7.</p>
+  </div>
+  <button class="primary" id="openWord">Open the contract in Word</button>
+  <button class="secondary" id="showWord" hidden>Show Word</button>
+  <p class="warn" id="wordClosed" hidden>Word is closed. Your changes are saved. Open it again, or press I'm done.</p>
+  <button class="primary" id="done" hidden>I'm done</button>
+  <div class="ok" id="ok" hidden>Done. In the real product this hands the contract back to Jana and takes your edit access away. This test sends nothing.</div>
+  <p class="note">Your edits in Word save straight into the contract. Keep this window open next to Word.</p>
+  <details>
+    <summary>Technical details</summary>
+    <pre id="diag"></pre>
+  </details>
+</main>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  const docUrl = q.get('doc') || '';
+  const docName = q.get('name') || 'Contract';
+  const isPanel = q.get('panel') === '1';
+  const PANEL_W = 400;
+  const mobile = window.matchMedia('(max-width: 700px)').matches || /iPhone|Android/i.test(navigator.userAgent);
+  document.querySelectorAll('[data-docname]').forEach(el => el.textContent = docName);
+  const diag = { test: 'veridocx-companion-test v1', mode: isPanel ? 'panel' : 'landing', mobile,
+    screen: `${screen.availWidth}x${screen.availHeight}`, docHost: (() => { try { return new URL(docUrl).host; } catch (e) { return 'missing'; } })() };
+  const showDiag = () => { const el = document.getElementById('diag'); if (el) el.textContent = JSON.stringify(diag, null, 2); };
+
+  if (!isPanel) {
+    document.body.classList.add('wide');
+    document.getElementById('landing').hidden = false;
+    if (mobile) document.getElementById('mobile').hidden = false;
+    document.getElementById('start').addEventListener('click', () => {
+      const u = new URL(location.href); u.searchParams.set('panel', '1');
+      if (mobile) { location.href = u.toString(); return; }
+      const left = (screen.availLeft || 0) + screen.availWidth - PANEL_W;
+      const top = screen.availTop || 0;
+      const w = window.open(u.toString(), 'veridocx-panel', `popup=yes,left=${left},top=${top},width=${PANEL_W},height=${screen.availHeight}`);
+      if (!w) alertBlocked();
+    });
+  } else {
+    document.getElementById('panel').hidden = false;
+    let word = null;
+    const openWord = () => {
+      if (mobile) { word = window.open(docUrl, '_blank'); }
+      else {
+        const left = screen.availLeft || 0, top = screen.availTop || 0;
+        word = window.open(docUrl, 'veridocx-word', `popup=yes,left=${left},top=${top},width=${screen.availWidth - PANEL_W},height=${screen.availHeight}`);
+      }
+      diag.wordOpened = !!word; showDiag();
+      if (!word) { alertBlocked(); return; }
+      document.getElementById('openWord').hidden = true;
+      document.getElementById('showWord').hidden = false;
+      document.getElementById('done').hidden = false;
+      document.getElementById('wordClosed').hidden = true;
+    };
+    document.getElementById('openWord').addEventListener('click', openWord);
+    document.getElementById('showWord').addEventListener('click', () => { if (word && !word.closed) word.focus(); else openWord(); });
+    document.getElementById('done').addEventListener('click', () => {
+      document.getElementById('done').hidden = true;
+      document.getElementById('showWord').hidden = true;
+      document.getElementById('ok').hidden = false;
+      diag.donePressed = new Date().toISOString(); showDiag();
+    });
+    setInterval(() => {
+      if (word && word.closed && document.getElementById('ok').hidden) {
+        document.getElementById('wordClosed').hidden = false;
+        document.getElementById('showWord').hidden = true;
+        document.getElementById('openWord').hidden = false;
+        document.getElementById('openWord').textContent = 'Open Word again';
+        word = null;
+      }
+    }, 1000);
+  }
+  function alertBlocked() {
+    const p = document.createElement('p'); p.className = 'warn';
+    p.textContent = 'Your browser blocked the new window. Allow pop-ups for this page (icon in the address bar), then try again.';
+    document.querySelector('main:not([hidden])').appendChild(p);
+    diag.popupBlocked = true; showDiag();
+  }
+  showDiag();
+</script>
+</body>
+</html>
